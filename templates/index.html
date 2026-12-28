@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090D16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <link rel="apple-touch-icon" href="/static/icon.svg" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <title>Smart Finance</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
+      background: radial-gradient(circle at top right, #112238 0%, #090D16 48%, #070A12 100%);
+      color: #F1F5F9;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .glass-strong {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .report-surface {
+      background: linear-gradient(160deg, #0F172A 0%, #090D16 60%, #0B1324 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .card-clip {
+      overflow: clip;
+    }
+    .ring-progress {
+      transition: stroke-dashoffset 0.75s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.4s ease;
+    }
+    .tab-btn.active {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34D399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .mobile-nav-btn.active {
+      color: #34D399;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    :focus-visible {
+      outline: 2px solid #34D399 !important;
+      outline-offset: 2px !important;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 0.25s ease-out; }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake { animation: shakeX 0.35s ease-in-out; }
+    body.privacy-on .privacy-blur {
+      filter: blur(7px);
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="pb-36 md:pb-12 selection:bg-emerald-500/30">
+
+  <!-- ==================== PIN LOCK OVERLAY (AUTO-UNLOCK) ==================== -->
+  <div id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinUserName" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-xl px-4">
+    <div id="pinCard" class="glass-strong w-full max-w-sm rounded-3xl p-6 sm:p-7 shadow-2xl border border-emerald-500/20 text-center">
+      <div id="pinUserAvatar" aria-hidden="true" class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-emerald-400/25 to-cyan-500/25 border border-emerald-400/40 flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/15">
+        👤
+      </div>
+      <h1 id="pinUserName" class="text-xl font-extrabold tracking-tight">Welcome Back</h1>
+      <p id="pinStatusMsg" class="text-slate-400 text-xs mt-1">Enter your PIN — unlocks automatically</p>
+
+      <div id="pinDots" aria-hidden="true" class="flex items-center justify-center gap-3 my-5"></div>
+
+      <form id="pinForm" class="mb-4">
+        <label for="pinInput" class="sr-only">PIN Code</label>
+        <input
+          id="pinInput"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          aria-label="Enter PIN code"
+          placeholder="Type PIN..."
+          class="w-full text-center text-lg tracking-[0.5em] font-bold bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-2xl py-2.5 px-4 transition"
+        />
+      </form>
+
+      <p id="pinError" role="alert" aria-live="assertive" class="text-rose-400 text-xs font-semibold mb-3 hidden"></p>
+
+      <div id="pinKeypad" class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto select-none">
+        <button type="button" data-pin-key="1" aria-label="Digit 1" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">1</button>
+        <button type="button" data-pin-key="2" aria-label="Digit 2" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">2</button>
+        <button type="button" data-pin-key="3" aria-label="Digit 3" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">3</button>
+        <button type="button" data-pin-key="4" aria-label="Digit 4" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">4</button>
+        <button type="button" data-pin-key="5" aria-label="Digit 5" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">5</button>
+        <button type="button" data-pin-key="6" aria-label="Digit 6" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">6</button>
+        <button type="button" data-pin-key="7" aria-label="Digit 7" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">7</button>
+        <button type="button" data-pin-key="8" aria-label="Digit 8" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">8</button>
+        <button type="button" data-pin-key="9" aria-label="Digit 9" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">9</button>
+        <button id="pinClearBtn" type="button" aria-label="Clear PIN" class="h-12 rounded-2xl bg-slate-900/50 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-800/70 text-xs font-bold transition">CLR</button>
+        <button type="button" data-pin-key="0" aria-label="Digit 0" class="h-12 rounded-2xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-bold transition">0</button>
+        <button id="pinBackspaceBtn" type="button" aria-label="Delete last digit" class="h-12 rounded-2xl bg-slate-900/50 hover:bg-slate-800 text-slate-300 border border-slate-800/70 flex items-center justify-center transition" title="Backspace">
+          <i data-lucide="delete" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 glass border-x-0 border-t-0">
+    <div class="max-w-6xl mx-auto px-2.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-2">
+      <!-- User Profile Pill -->
+      <button id="headerProfileBtn" type="button" aria-label="Open Profile Settings" class="flex items-center gap-1.5 sm:gap-2 text-left rounded-2xl pr-1 sm:pr-2 py-1 hover:bg-slate-800/70 transition min-w-0 flex-1 sm:flex-initial">
+        <div id="headerUserAvatar" aria-hidden="true" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400/25 to-cyan-500/25 border border-emerald-400/40 flex items-center justify-center text-base sm:text-xl shrink-0 shadow-md shadow-emerald-500/10">
+          👤
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerUserName" class="font-extrabold text-[13px] sm:text-base leading-tight tracking-tight truncate">Abdallah</h1>
+          <p id="headerUserTitle" class="text-[11px] text-slate-400 truncate hidden sm:block">Personal Money Hub</p>
+        </div>
+      </button>
+
+      <!-- Day / Month / Year Calendar Switcher -->
+      <div class="relative shrink-0">
+        <div class="flex items-center gap-0.5 sm:gap-1 bg-slate-900/80 border border-slate-700/60 rounded-xl px-1 sm:px-1.5 py-1 sm:py-1.5">
+          <button id="monthPrevBtn" type="button" aria-label="Previous period" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition" title="Previous">
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true"></i>
+          </button>
+          <button id="monthPickerToggleBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose Day, Month or Year" class="flex items-center gap-0.5 sm:gap-1 px-1 sm:px-1.5 py-0.5 rounded-lg hover:bg-slate-800 transition" title="Choose Day, Month or Year">
+            <span id="currentMonthLabel" class="text-[11px] sm:text-sm font-semibold min-w-[58px] sm:min-w-[88px] text-center whitespace-nowrap">---</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" aria-hidden="true"></i>
+          </button>
+          <button id="monthNextBtn" type="button" aria-label="Next period" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition" title="Next">
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Calendar Popover -->
+        <div id="monthPickerPopover" role="dialog" aria-label="Date Picker" class="hidden fixed left-1/2 -translate-x-1/2 top-16 sm:absolute sm:top-auto sm:mt-2 w-72 max-w-[92vw] glass-strong rounded-2xl p-3.5 shadow-2xl border border-slate-700/80 z-50 animate-in">
+          <div class="flex items-center justify-between mb-3">
+            <button id="pickerPrevBtn" type="button" aria-label="Previous calendar page" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+            <button id="pickerHeaderToggleBtn" type="button" aria-label="Switch Month or Year view" class="px-2.5 py-1 rounded-lg hover:bg-slate-800 font-extrabold text-sm flex items-center gap-1 transition" title="Switch Month/Year view">
+              <span id="pickerHeaderLabel">Dec 2026</span>
+              <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-400" aria-hidden="true"></i>
+            </button>
+            <button id="pickerNextBtn" type="button" aria-label="Next calendar page" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">
+              <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div id="pickerBody"></div>
+          <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-800">
+            <button id="pickerFullMonthBtn" type="button" class="py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+              Full Month
+            </button>
+            <button id="pickerTodayBtn" type="button" class="py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25 transition">
+              Today
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Privacy Eye + Add + Lock -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="privacyToggleBtn" type="button" aria-pressed="false" aria-label="Toggle Privacy Mode" class="p-2 sm:p-2.5 rounded-xl bg-slate-800/80 hover:bg-emerald-500/15 hover:text-emerald-300 text-slate-300 border border-slate-700/60 transition" title="Toggle Privacy Mode (Hide Amounts)">
+          <span id="privacyIconShow" class="flex items-center justify-center"><i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i></span>
+          <span id="privacyIconHide" class="hidden items-center justify-center text-emerald-400"><i data-lucide="eye-off" class="w-4 h-4" aria-hidden="true"></i></span>
+        </button>
+        <button id="desktopAddBtn" type="button" class="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+          <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i> Add New
+        </button>
+        <button id="logoutBtn" type="button" aria-label="Lock App" class="p-2 sm:p-2.5 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 border border-slate-700/60 transition" title="Lock App">
+          <i data-lucide="lock" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation Tabs -->
+    <nav aria-label="Main Navigation" class="hidden md:flex max-w-6xl mx-auto px-4 pb-3 gap-1.5 overflow-x-auto no-scrollbar">
+      <button type="button" data-tab="overview" aria-current="page" class="tab-btn active flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i> Overview
+      </button>
+      <button type="button" data-tab="wallets" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="wallet" class="w-4 h-4" aria-hidden="true"></i> Wallets
+      </button>
+      <button type="button" data-tab="analytics" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="pie-chart" class="w-4 h-4" aria-hidden="true"></i> Analytics &amp; Budgets
+      </button>
+      <button type="button" data-tab="recurring" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="repeat" class="w-4 h-4" aria-hidden="true"></i> Bills &amp; Subs
+        <span id="navBillsAlertDot" aria-hidden="true" class="hidden w-2 h-2 rounded-full bg-rose-500"></span>
+      </button>
+      <button type="button" data-tab="reports" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i> Reports
+      </button>
+      <button type="button" data-tab="goals" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="target" class="w-4 h-4" aria-hidden="true"></i> Goals
+      </button>
+      <button type="button" data-tab="debts" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="arrow-left-right" class="w-4 h-4" aria-hidden="true"></i> Credit &amp; Debit
+      </button>
+      <button type="button" data-tab="categories" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="tags" class="w-4 h-4" aria-hidden="true"></i> Categories
+      </button>
+      <button type="button" data-tab="profile" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-400 hover:text-slate-200 transition shrink-0">
+        <i data-lucide="user-cog" class="w-4 h-4" aria-hidden="true"></i> Profile
+      </button>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTAINER ==================== -->
+  <main class="max-w-6xl mx-auto px-4 pt-5 pb-12 md:pb-0 space-y-6">
+
+    <!-- Loading / Network Error Banner (for slow networks / server timeout) -->
+    <div id="appStateBanner" role="status" aria-live="polite" class="hidden glass rounded-2xl p-3.5 border border-slate-700/70 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="appStateSpinner" class="w-4 h-4 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin shrink-0"></span>
+        <p id="appStateText" class="text-xs font-semibold text-slate-200 truncate">Syncing your data...</p>
+      </div>
+      <button id="retryLoadBtn" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shrink-0 transition">
+        Retry
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section id="tab-overview" class="space-y-5 animate-in">
+      <!-- Recurring Bills Due Banner -->
+      <div id="overviewBillsAlert" class="hidden glass rounded-2xl p-3.5 border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+            <i data-lucide="bell-ring" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <p id="overviewBillsAlertText" class="text-xs font-semibold text-amber-100 truncate">You have upcoming bills</p>
+        </div>
+        <button type="button" onclick="switchTab('recurring')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 transition">
+          Review
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Hero Balance Card -->
+        <div class="lg:col-span-7 glass rounded-3xl p-5 sm:p-6 relative card-clip flex flex-col justify-between">
+          <div aria-hidden="true" class="absolute -top-16 -right-16 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p id="heroGreeting" class="text-xs font-semibold text-emerald-300/90 mb-1">Hello, Abdallah 👋</p>
+                <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Wallets Net Balance</p>
+                <h2 id="heroOverallBalance" class="text-3xl sm:text-4xl font-extrabold mt-1 tracking-tight">0 EGP</h2>
+              </div>
+              <span id="heroSavingsRate" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 shrink-0">
+                0% saved
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 mt-5">
+              <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800/80">
+                <div class="flex items-center gap-1 text-emerald-400 text-[11px] font-semibold">
+                  <i data-lucide="arrow-down-left" class="w-3.5 h-3.5" aria-hidden="true"></i> Income
+                </div>
+                <p id="heroIncome" class="text-sm sm:text-base font-bold mt-1 truncate">0</p>
+              </div>
+              <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800/80">
+                <div class="flex items-center gap-1 text-rose-400 text-[11px] font-semibold">
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5" aria-hidden="true"></i> Expenses
+                </div>
+                <p id="heroExpense" class="text-sm sm:text-base font-bold mt-1 truncate">0</p>
+              </div>
+              <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800/80">
+                <div class="flex items-center gap-1 text-cyan-400 text-[11px] font-semibold">
+                  <i data-lucide="activity" class="w-3.5 h-3.5" aria-hidden="true"></i> Month Net
+                </div>
+                <p id="heroBalance" class="text-sm sm:text-base font-bold mt-1 truncate">0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Wallets Quick Strip -->
+          <div class="mt-4 pt-3.5 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Your Wallets</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openTransferModal()" class="text-[11px] font-bold text-cyan-400 hover:underline flex items-center gap-1 rounded-md px-1 py-0.5">
+                  <i data-lucide="arrow-left-right" class="w-3 h-3" aria-hidden="true"></i> Transfer
+                </button>
+                <span aria-hidden="true" class="text-slate-700">•</span>
+                <button type="button" onclick="switchTab('wallets')" class="text-[11px] font-bold text-emerald-400 hover:underline rounded-md px-1 py-0.5">Manage</button>
+              </div>
+            </div>
+            <div id="overviewWalletsStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Daily Spending Limit Interactive Card -->
+        <div class="lg:col-span-5 glass rounded-3xl p-5 flex flex-col justify-between relative card-clip">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                <i data-lucide="flame" class="w-4 h-4" aria-hidden="true"></i>
+              </span>
+              <div>
+                <h3 class="text-sm font-bold leading-tight">Daily Spending Limit</h3>
+                <span id="dailyModeBadge" class="text-[11px] text-slate-400">Manual Daily Cap</span>
+              </div>
+            </div>
+            <button id="openDailyLimitModalBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 flex items-center gap-1 transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5" aria-hidden="true"></i> Edit
+            </button>
+          </div>
+
+          <div class="flex items-center gap-4 my-1">
+            <div class="relative w-24 h-24 shrink-0">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="42" stroke="rgba(148,163,184,0.14)" stroke-width="8" fill="none" />
+                <circle id="dailyRingProgress" class="ring-progress" cx="50" cy="50" r="42" stroke="#10B981" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="dailyPctLabel" class="text-lg font-extrabold">0%</span>
+                <span class="text-[10px] text-slate-400">used</span>
+              </div>
+            </div>
+
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div>
+                <p id="dailyStatusText" class="text-xs text-slate-400">Safe to spend today</p>
+                <p id="dailyRemainingValue" class="text-2xl font-extrabold text-emerald-400 truncate">0 EGP</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                <span>Spent: <strong id="dailySpentValue" class="text-slate-200">0</strong></span>
+                <span>Limit: <strong id="dailyLimitTotal" class="text-slate-200">0</strong></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span id="dailyRolloverBadge" class="hidden px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/25"></span>
+                <span id="dailyStreakBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25">
+                  <span aria-hidden="true" class="leading-none">🔥</span>
+                  <span id="dailyStreakText" class="leading-none">0d streak</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div id="daily7DaysBar" class="grid grid-cols-7 gap-1.5 mt-4 pt-3 border-t border-slate-800/80"></div>
+        </div>
+      </div>
+
+      <!-- Creative Quick-Add Templates Strip -->
+      <div class="glass rounded-3xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="zap" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h3 class="text-sm font-bold leading-tight">Quick-Add Shortcuts</h3>
+              <p class="text-[11px] text-slate-400">Tap card to tweak price/name • Tap ⚡ for instant log</p>
+            </div>
+          </div>
+          <button id="openAddTemplateBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200 border border-slate-700/70 flex items-center gap-1 transition shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i> New
+          </button>
+        </div>
+        <div id="quickTemplatesStrip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Transactions Feed -->
+      <div class="glass rounded-3xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-bold text-base">Transactions</h3>
+            <span id="txCountBadge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">0</span>
+            <button id="activeDayFilterChip" type="button" onclick="clearSelectedDate()" aria-label="Clear selected day filter" class="hidden items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+              <span id="activeDayFilterLabel"></span>
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:w-44">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+              <label for="txSearchInput" class="sr-only">Search transactions</label>
+              <input id="txSearchInput" type="text" aria-label="Search transactions" placeholder="Search..." class="w-full bg-slate-900/80 border border-slate-700/70 focus:border-emerald-400 rounded-xl pl-9 pr-3 py-2 text-xs transition" />
+            </div>
+            <label for="txWalletFilter" class="sr-only">Filter by wallet</label>
+            <select id="txWalletFilter" aria-label="Filter transactions by wallet" class="bg-slate-900/80 border border-slate-700/70 rounded-xl px-2.5 py-2 text-xs">
+              <option value="all">All Wallets</option>
+            </select>
+            <label for="txTypeFilter" class="sr-only">Filter by transaction type</label>
+            <select id="txTypeFilter" aria-label="Filter transactions by type" class="bg-slate-900/80 border border-slate-700/70 rounded-xl px-2.5 py-2 text-xs">
+              <option value="all">All</option>
+              <option value="expense">Expenses</option>
+              <option value="income">Income</option>
+            </select>
+            <button id="quickDailyReportBtn" type="button" aria-label="Open Report" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 flex items-center gap-1 shrink-0 transition" title="Open Report">
+              <i data-lucide="file-text" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span class="hidden sm:inline">Report</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="transactionsList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: WALLETS & TRANSFERS ==================== -->
+    <section id="tab-wallets" class="hidden space-y-5 animate-in">
+      <div class="glass rounded-3xl p-6 relative card-clip">
+        <div aria-hidden="true" class="absolute -top-16 -right-16 w-52 h-52 bg-blue-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Total Balance Across All Wallets</p>
+            <h2 id="walletsTotalBalance" class="text-3xl sm:text-4xl font-extrabold text-emerald-400 mt-1">0 EGP</h2>
+            <p id="walletsCountSubtitle" class="text-xs text-slate-400 mt-1">0 active accounts</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openTransferModal()" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 flex items-center gap-1.5 transition">
+              <i data-lucide="arrow-left-right" class="w-4 h-4" aria-hidden="true"></i> Transfer
+            </button>
+            <button id="openAddWalletBtn" type="button" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i> Add Wallet
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="walletsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <div class="glass rounded-3xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-base">Recent Transfers</h3>
+            <p class="text-xs text-slate-400">Moves between Cash, Bank &amp; E-Wallets don't affect income/expense stats</p>
+          </div>
+        </div>
+        <div id="transfersList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ANALYTICS & CATEGORY BUDGETS ==================== -->
+    <section id="tab-analytics" class="hidden space-y-5 animate-in">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="glass rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Monthly Income</p>
+          <p id="analyticsIncome" class="text-xl font-extrabold text-emerald-400 mt-1 truncate">0 EGP</p>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Monthly Expenses</p>
+          <p id="analyticsExpense" class="text-xl font-extrabold text-rose-400 mt-1 truncate">0 EGP</p>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Net Cashflow</p>
+          <p id="analyticsNet" class="text-xl font-extrabold text-cyan-400 mt-1 truncate">0 EGP</p>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Daily Avg Spend</p>
+          <p id="analyticsDailyAvg" class="text-xl font-extrabold text-amber-400 mt-1 truncate">0 EGP</p>
+        </div>
+      </div>
+
+      <!-- Monthly Category Budgets Section -->
+      <div class="glass rounded-3xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-base">Monthly Category Budgets</h3>
+              <span id="budgetsHealthBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">On Track</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Smart pace forecast &amp; safe daily spend for each budgeted category</p>
+          </div>
+          <button id="openAddBudgetBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 flex items-center justify-center gap-1.5 transition shrink-0">
+            <i data-lucide="gauge" class="w-4 h-4" aria-hidden="true"></i> Set Category Budget
+          </button>
+        </div>
+
+        <div id="budgetsOverviewBarWrap" class="hidden bg-slate-900/70 rounded-2xl p-3.5 border border-slate-800">
+          <div class="flex flex-wrap items-center justify-between text-xs mb-1.5 gap-2">
+            <span class="text-slate-300 font-semibold">Total Budgeted Spent: <strong id="budgetsTotalSpent" class="text-white">0</strong> of <strong id="budgetsTotalCap" class="text-slate-200">0</strong></span>
+            <span id="budgetsOverallPct" class="font-extrabold text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="budgetsOverallBar" class="h-full rounded-full bg-emerald-400 transition-all duration-700" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="categoryBudgetsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass rounded-3xl p-5">
+          <div class="mb-3">
+            <h3 class="font-bold text-sm">Expenses by Category</h3>
+            <p class="text-[11px] text-slate-400">Hover a slice or tap any card below for deep-dive</p>
+          </div>
+          <div class="h-64 flex items-center justify-center">
+            <canvas id="categoryDoughnutCanvas" aria-label="Expenses by category chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 glass rounded-3xl p-5">
+          <div class="mb-3">
+            <h3 class="font-bold text-sm">6-Month Income vs Expenses</h3>
+            <p class="text-[11px] text-slate-400">Track your monthly financial momentum</p>
+          </div>
+          <div class="h-64">
+            <canvas id="monthlyTrendCanvas" aria-label="Six month income versus expenses chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-base">Category Deep-Dive</h3>
+            <p class="text-xs text-slate-400">Tap any category to inspect trends, comparisons &amp; transactions</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">Interactive</span>
+        </div>
+        <div id="categoryBreakdownList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: RECURRING BILLS & SUBSCRIPTIONS ==================== -->
+    <section id="tab-recurring" class="hidden space-y-5 animate-in">
+      <div class="glass rounded-3xl p-6 relative card-clip">
+        <div aria-hidden="true" class="absolute -bottom-16 -right-16 w-52 h-52 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Monthly Fixed Commitment</p>
+            <h2 id="recMonthlyCommitment" class="text-3xl font-extrabold text-indigo-300 mt-1">0 EGP</h2>
+            <div class="flex flex-wrap gap-3 text-xs text-slate-400 mt-1.5">
+              <span>Paid this cycle: <strong id="recPaidThisMonth" class="text-emerald-400">0</strong></span>
+              <span aria-hidden="true">•</span>
+              <span>Remaining: <strong id="recRemThisMonth" class="text-amber-300">0</strong></span>
+            </div>
+          </div>
+          <button id="openAddRecurringBtn" type="button" class="px-4 py-2.5 rounded-2xl text-sm font-bold bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-slate-950 shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4" aria-hidden="true"></i> Add Bill / Sub
+          </button>
+        </div>
+
+        <div role="group" aria-label="Filter recurring bills" class="flex flex-wrap items-center gap-1.5 mt-5 pt-4 border-t border-slate-800/80">
+          <button type="button" data-rec-filter="all" aria-pressed="true" class="rec-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white transition">All</button>
+          <button type="button" data-rec-filter="due" aria-pressed="false" class="rec-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-amber-300 transition">Due / Upcoming</button>
+          <button type="button" data-rec-filter="paid" aria-pressed="false" class="rec-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-emerald-300 transition">Paid</button>
+          <button type="button" data-rec-filter="paused" aria-pressed="false" class="rec-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition">Paused</button>
+        </div>
+      </div>
+
+      <div id="recurringGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 5: REPORTS (DAILY & MONTHLY + DIRECT SHARE / PDF / PNG) ==================== -->
+    <section id="tab-reports" class="hidden space-y-5 animate-in">
+      <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div role="group" aria-label="Report type" class="grid grid-cols-2 gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800">
+            <button id="reportModeDailyBtn" type="button" aria-pressed="true" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition">
+              Daily Report
+            </button>
+            <button id="reportModeMonthlyBtn" type="button" aria-pressed="false" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">
+              Monthly Report
+            </button>
+          </div>
+
+          <label for="reportDateInput" class="sr-only">Report Date</label>
+          <input id="reportDateInput" type="date" aria-label="Select daily report date" class="bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs font-semibold" />
+          <label for="reportMonthInput" class="sr-only">Report Month</label>
+          <input id="reportMonthInput" type="month" aria-label="Select monthly report month" class="hidden bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs font-semibold" />
+
+          <button id="reportRefreshBtn" type="button" aria-label="Refresh report" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition" title="Refresh Report">
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="shareReportBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-slate-950 shadow-md shadow-indigo-500/20 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="share-2" class="w-4 h-4" aria-hidden="true"></i> Share
+          </button>
+          <button id="exportReportImgBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="image" class="w-4 h-4" aria-hidden="true"></i> PNG
+          </button>
+          <button id="exportReportPdfBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="file-down" class="w-4 h-4" aria-hidden="true"></i> PDF
+          </button>
+          <button id="exportReportCsvBtn" type="button" class="px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/70 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="sheet" class="w-4 h-4" aria-hidden="true"></i> CSV
+          </button>
+        </div>
+      </div>
+
+      <div id="reportExportCard" class="report-surface rounded-3xl p-5 sm:p-7 shadow-2xl space-y-5">
+        <div id="reportContent" class="text-center py-12 text-slate-400 text-sm">
+          Loading report...
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: SAVINGS GOALS ==================== -->
+    <section id="tab-goals" class="hidden space-y-5 animate-in">
+      <div class="glass rounded-3xl p-6 relative card-clip">
+        <div aria-hidden="true" class="absolute -bottom-16 -right-16 w-52 h-52 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Total Savings Progress</p>
+            <div class="flex items-baseline gap-2.5 mt-1">
+              <h2 id="goalsTotalSaved" class="text-3xl font-extrabold text-emerald-400">0 EGP</h2>
+              <span class="text-sm text-slate-400">of <strong id="goalsTotalTarget" class="text-slate-200">0 EGP</strong></span>
+            </div>
+          </div>
+          <button id="openAddGoalModalBtn" type="button" class="px-4 py-2.5 rounded-2xl text-sm font-bold bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4" aria-hidden="true"></i> New Goal
+          </button>
+        </div>
+
+        <div class="mt-5">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-400">Overall Completion</span>
+            <span id="goalsOverallPct" class="font-bold text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800/90 rounded-full overflow-hidden">
+            <div id="goalsOverallBar" class="h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 rounded-full transition-all duration-700" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="goalsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 7: DEBTS (CREDIT & DEBIT + PARTIAL PAYMENTS) ==================== -->
+    <section id="tab-debts" class="hidden space-y-5 animate-in">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="glass rounded-2xl p-4 border-l-4 border-l-emerald-500">
+          <p class="text-xs text-slate-400">Credit Remaining (Owed to Me)</p>
+          <p id="debtsCreditTotal" class="text-2xl font-extrabold text-emerald-400 mt-1">0 EGP</p>
+        </div>
+        <div class="glass rounded-2xl p-4 border-l-4 border-l-rose-500">
+          <p class="text-xs text-slate-400">Debit Remaining (I Owe)</p>
+          <p id="debtsDebitTotal" class="text-2xl font-extrabold text-rose-400 mt-1">0 EGP</p>
+        </div>
+        <div class="glass rounded-2xl p-4 border-l-4 border-l-cyan-500">
+          <p class="text-xs text-slate-400">Net Debts</p>
+          <p id="debtsNetTotal" class="text-2xl font-extrabold text-cyan-400 mt-1">0 EGP</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div role="group" aria-label="Filter debts" class="flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+            <button id="debtsFilterAll" type="button" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition">All</button>
+            <button id="debtsFilterCredit" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-emerald-400 transition">Credit</button>
+            <button id="debtsFilterDebit" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-rose-400 transition">Debit</button>
+          </div>
+          <button type="button" onclick="openAddModal('debt')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i> Add Credit / Debit
+          </button>
+        </div>
+        <div id="debtsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 8: CATEGORIES ==================== -->
+    <section id="tab-categories" class="hidden space-y-5 animate-in">
+      <div class="glass rounded-3xl p-5">
+        <h3 class="font-bold text-base mb-4">Create New Category</h3>
+        <form id="categoryForm" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <label for="catNameInput" class="sr-only">Category Name</label>
+          <input id="catNameInput" type="text" aria-label="Category name" placeholder="Category name (e.g. Coffee, Gym)" required class="md:col-span-3 bg-slate-900/90 border border-slate-700/70 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm" />
+          <label for="catTypeInput" class="sr-only">Category Type</label>
+          <select id="catTypeInput" aria-label="Category type" class="md:col-span-2 bg-slate-900/90 border border-slate-700/70 rounded-xl px-3 py-2.5 text-sm">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+          <label for="catBudgetInput" class="sr-only">Monthly Budget Cap</label>
+          <input id="catBudgetInput" type="number" step="10" min="0" aria-label="Monthly budget cap" placeholder="Monthly cap (0=off)" class="md:col-span-2 bg-slate-900/90 border border-slate-700/70 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-xs" />
+          <label for="catIconInput" class="sr-only">Category Emoji Icon</label>
+          <input id="catIconInput" type="text" value="✨" maxlength="4" aria-label="Category emoji icon" placeholder="Emoji" class="md:col-span-2 text-center bg-slate-900/90 border border-slate-700/70 rounded-xl px-2 py-2.5 text-base" />
+          <label for="catColorInput" class="sr-only">Category Color</label>
+          <input id="catColorInput" type="color" value="#10B981" aria-label="Category color" class="md:col-span-1 h-11 w-full bg-slate-900/90 border border-slate-700/70 rounded-xl p-1 cursor-pointer" />
+          <button id="catSubmitBtn" type="submit" class="md:col-span-2 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-2.5 transition">Add</button>
+        </form>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="glass rounded-3xl p-5">
+          <h4 class="font-bold text-sm text-rose-400 mb-3 flex items-center gap-2"><i data-lucide="arrow-up-right" class="w-4 h-4" aria-hidden="true"></i> Expense Categories &amp; Budgets</h4>
+          <div id="categoriesExpenseList" class="space-y-2"></div>
+        </div>
+        <div class="glass rounded-3xl p-5">
+          <h4 class="font-bold text-sm text-emerald-400 mb-3 flex items-center gap-2"><i data-lucide="arrow-down-left" class="w-4 h-4" aria-hidden="true"></i> Income Categories</h4>
+          <div id="categoriesIncomeList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 9: PROFILE & SECURITY ==================== -->
+    <section id="tab-profile" class="hidden space-y-5 animate-in">
+      <div class="glass rounded-3xl p-6 relative card-clip">
+        <div aria-hidden="true" class="absolute -top-16 -right-16 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="profHeaderAvatar" aria-hidden="true" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400/25 to-cyan-500/25 border border-emerald-400/40 flex items-center justify-center text-3xl shrink-0">
+              👤
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="profHeaderName" class="text-2xl font-extrabold tracking-tight">Abdallah</h2>
+                <span id="profHeaderCurrency" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">EGP</span>
+              </div>
+              <p id="profHeaderTitle" class="text-sm text-slate-400 mt-0.5">Personal Money Hub</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-slate-900/75 rounded-2xl px-3.5 py-2.5 border border-slate-800">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Entries</p>
+              <p id="profStatTx" class="text-base font-extrabold text-slate-100 mt-0.5">0</p>
+            </div>
+            <div class="bg-slate-900/75 rounded-2xl px-3.5 py-2.5 border border-slate-800">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Goals</p>
+              <p id="profStatGoals" class="text-base font-extrabold text-emerald-400 mt-0.5">0</p>
+            </div>
+            <div class="bg-slate-900/75 rounded-2xl px-3.5 py-2.5 border border-slate-800">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Since</p>
+              <p id="profStatSince" class="text-xs font-bold text-cyan-300 mt-1.5">---</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <i data-lucide="user" class="w-5 h-5 text-emerald-400" aria-hidden="true"></i>
+            <h3 class="font-bold text-base">Basic Information &amp; Security Lock</h3>
+          </div>
+          <form id="profileForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="profNameInput" class="text-xs text-slate-400 font-semibold">Display Name</label>
+                <input id="profNameInput" type="text" required maxlength="40" placeholder="Your name" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label for="profTitleInput" class="text-xs text-slate-400 font-semibold">Subtitle / Role</label>
+                <input id="profTitleInput" type="text" maxlength="60" placeholder="Personal Money Hub" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="profAvatarInput" class="text-xs text-slate-400 font-semibold">Avatar Emoji</label>
+                <div class="flex items-center gap-2 mt-1">
+                  <input id="profAvatarInput" type="text" maxlength="4" value="👤" class="w-16 text-center bg-slate-900/90 border border-slate-700/80 rounded-xl px-2 py-2 text-xl" />
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" aria-label="Choose silhouette avatar" onclick="pickProfileAvatar('👤')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-base">👤</button>
+                    <button type="button" aria-label="Choose developer avatar" onclick="pickProfileAvatar('🧑‍💻')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-base">🧑‍💻</button>
+                    <button type="button" aria-label="Choose rocket avatar" onclick="pickProfileAvatar('🚀')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-base">🚀</button>
+                    <button type="button" aria-label="Choose crown avatar" onclick="pickProfileAvatar('👑')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-base">👑</button>
+                    <button type="button" aria-label="Choose lion avatar" onclick="pickProfileAvatar('🦁')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-base">🦁</button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label for="profCurrencyInput" class="text-xs text-slate-400 font-semibold">Currency</label>
+                <select id="profCurrencyInput" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                  <option value="EGP">EGP — Egyptian Pound</option>
+                  <option value="SAR">SAR — Saudi Riyal</option>
+                  <option value="USD">USD — US Dollar</option>
+                  <option value="EUR">EUR — Euro</option>
+                  <option value="AED">AED — UAE Dirham</option>
+                  <option value="GBP">GBP — British Pound</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label for="profLockOnCloseInput" class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+                <input id="profLockOnCloseInput" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
+                <div>
+                  <p class="text-xs font-bold text-slate-200">Lock when tab/app closes</p>
+                  <p class="text-[11px] text-slate-400">Always ask for PIN on every new tab or app launch.</p>
+                </div>
+              </label>
+
+              <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800">
+                <label for="profAutoLockInput" class="text-xs font-bold text-slate-200 block">Auto-Lock on Inactivity</label>
+                <select id="profAutoLockInput" class="w-full mt-1.5 bg-slate-950/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs font-semibold">
+                  <option value="0">Disabled</option>
+                  <option value="1">After 1 minute</option>
+                  <option value="3">After 3 minutes</option>
+                  <option value="5">After 5 minutes</option>
+                  <option value="10">After 10 minutes</option>
+                  <option value="15">After 15 minutes</option>
+                  <option value="30">After 30 minutes</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="profSaveBtn" type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 transition">
+              Save Profile Changes
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 space-y-5">
+          <div class="glass rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <i data-lucide="shield-check" class="w-5 h-5 text-amber-400" aria-hidden="true"></i>
+              <h3 class="font-bold text-base">Change PIN Code</h3>
+            </div>
+            <form id="pinChangeForm" class="space-y-3">
+              <div>
+                <label for="currentPinInput" class="text-xs text-slate-400 font-semibold">Current PIN</label>
+                <input id="currentPinInput" type="password" inputmode="numeric" required placeholder="••••" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm tracking-widest" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="newPinInput" class="text-xs text-slate-400 font-semibold">New PIN (4–8 digits)</label>
+                  <input id="newPinInput" type="password" inputmode="numeric" required minlength="4" maxlength="8" placeholder="••••" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm tracking-widest" />
+                </div>
+                <div>
+                  <label for="confirmPinInput" class="text-xs text-slate-400 font-semibold">Confirm PIN</label>
+                  <input id="confirmPinInput" type="password" inputmode="numeric" required minlength="4" maxlength="8" placeholder="••••" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm tracking-widest" />
+                </div>
+              </div>
+              <button id="pinChangeBtn" type="submit" class="w-full py-2.5 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Update PIN
+              </button>
+            </form>
+          </div>
+
+          <div class="glass rounded-3xl p-5 space-y-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="database" class="w-4 h-4 text-cyan-400" aria-hidden="true"></i>
+              <h3 class="font-bold text-sm">Data &amp; Safe Backup</h3>
+            </div>
+            <p class="text-[11px] text-slate-400">Database backups exclude your PIN hash for security.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="backupCsvBtn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="sheet" class="w-4 h-4 text-emerald-400" aria-hidden="true"></i> Export Month CSV
+              </button>
+              <button id="backupDbBtn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="hard-drive-download" class="w-4 h-4 text-cyan-400" aria-hidden="true"></i> Backup DB (.db)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE FLOATING ACTION BUTTON ==================== -->
+  <button id="fabAddBtn" type="button" aria-label="Add new entry" class="md:hidden fixed bottom-[82px] right-4 z-30 w-13 h-13 p-3 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-xl shadow-emerald-500/30 flex items-center justify-center active:scale-95 transition">
+    <i data-lucide="plus" class="w-6 h-6" aria-hidden="true"></i>
+  </button>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION (5 CLEAN ITEMS) ==================== -->
+  <nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 inset-x-0 z-30 glass-strong border-x-0 border-b-0 px-2 py-2 grid grid-cols-5 gap-1">
+    <button type="button" data-tab="overview" aria-current="page" class="mobile-nav-btn active flex flex-col items-center py-1 text-slate-400">
+      <i data-lucide="layout-dashboard" class="w-5 h-5" aria-hidden="true"></i>
+      <span class="text-[10px] font-semibold mt-0.5">Home</span>
+    </button>
+    <button type="button" data-tab="wallets" class="mobile-nav-btn flex flex-col items-center py-1 text-slate-400">
+      <i data-lucide="wallet" class="w-5 h-5" aria-hidden="true"></i>
+      <span class="text-[10px] font-semibold mt-0.5">Wallets</span>
+    </button>
+    <button type="button" data-tab="analytics" class="mobile-nav-btn flex flex-col items-center py-1 text-slate-400">
+      <i data-lucide="pie-chart" class="w-5 h-5" aria-hidden="true"></i>
+      <span class="text-[10px] font-semibold mt-0.5">Analytics</span>
+    </button>
+    <button type="button" data-tab="reports" class="mobile-nav-btn flex flex-col items-center py-1 text-slate-400">
+      <i data-lucide="file-text" class="w-5 h-5" aria-hidden="true"></i>
+      <span class="text-[10px] font-semibold mt-0.5">Reports</span>
+    </button>
+    <button id="mobileMoreBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="More sections" class="mobile-nav-btn flex flex-col items-center py-1 text-slate-400">
+      <span class="relative inline-flex">
+        <i data-lucide="layout-grid" class="w-5 h-5" aria-hidden="true"></i>
+        <span id="mobileMoreAlertDot" aria-hidden="true" class="hidden absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-rose-500"></span>
+      </span>
+      <span class="text-[10px] font-semibold mt-0.5">More</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MOBILE "MORE" MENU SHEET ==================== -->
+  <div id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" class="fixed inset-0 z-40 hidden items-end justify-center bg-slate-950/80 backdrop-blur-sm md:hidden">
+    <div class="glass-strong w-full rounded-t-3xl p-5 pb-8 animate-in">
+      <div aria-hidden="true" class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="mobileMoreTitle" class="font-bold text-base">More Tools</h3>
+        <button type="button" aria-label="Close more tools" onclick="closeMobileMore()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="closeMobileMore(); switchTab('recurring')" class="flex flex-col items-center gap-1.5 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-indigo-500/40">
+          <i data-lucide="repeat" class="w-5 h-5 text-indigo-400" aria-hidden="true"></i>
+          <span class="text-xs font-bold">Bills &amp; Subs</span>
+        </button>
+        <button type="button" onclick="closeMobileMore(); switchTab('goals')" class="flex flex-col items-center gap-1.5 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/40">
+          <i data-lucide="target" class="w-5 h-5 text-emerald-400" aria-hidden="true"></i>
+          <span class="text-xs font-bold">Goals</span>
+        </button>
+        <button type="button" onclick="closeMobileMore(); switchTab('debts')" class="flex flex-col items-center gap-1.5 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-rose-500/40">
+          <i data-lucide="arrow-left-right" class="w-5 h-5 text-rose-400" aria-hidden="true"></i>
+          <span class="text-xs font-bold">Credit/Debit</span>
+        </button>
+        <button type="button" onclick="closeMobileMore(); switchTab('categories')" class="flex flex-col items-center gap-1.5 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40">
+          <i data-lucide="tags" class="w-5 h-5 text-amber-400" aria-hidden="true"></i>
+          <span class="text-xs font-bold">Categories</span>
+        </button>
+        <button type="button" onclick="closeMobileMore(); openTransferModal()" class="flex flex-col items-center gap-1.5 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40">
+          <i data-lucide="send" class="w-5 h-5 text-cyan-400" aria-hidden="true"></i>
+          <span class="text-xs font-bold">Transfer</span>
+        </button>
+        <button type="button" onclick="closeMobileMore(); switchTab('profile')" class="flex flex-col items-center gap-1.5 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/40">
+          <i data-lucide="user-cog" class="w-5 h-5 text-slate-300" aria-hidden="true"></i>
+          <span class="text-xs font-bold">Profile</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: ADD / EDIT TRANSACTION OR DEBT ==================== -->
+  <div id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto no-scrollbar animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="addModalTitle" class="font-bold text-lg">Add Entry</h3>
+        <button type="button" aria-label="Close modal" onclick="closeAddModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+
+      <div role="group" aria-label="Entry type" class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1 rounded-2xl mb-4 border border-slate-800">
+        <button type="button" id="modeExpenseBtn" aria-pressed="true" onclick="setFormMode('expense')" class="py-2 rounded-xl text-xs font-bold transition">Expense</button>
+        <button type="button" id="modeIncomeBtn" aria-pressed="false" onclick="setFormMode('income')" class="py-2 rounded-xl text-xs font-bold transition">Income</button>
+        <button type="button" id="modeDebtBtn" aria-pressed="false" onclick="setFormMode('debt')" class="py-2 rounded-xl text-xs font-bold transition">Credit/Debit</button>
+      </div>
+
+      <form id="addForm" class="space-y-4">
+        <div>
+          <label for="inputAmount" class="text-xs text-slate-400 font-semibold">Amount (<span class="currency-code">EGP</span>)</label>
+          <input id="inputAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full mt-1 text-2xl font-extrabold bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-2xl px-4 py-3" />
+        </div>
+
+        <div>
+          <label for="inputTitle" class="text-xs text-slate-400 font-semibold">Title / Description</label>
+          <input id="inputTitle" type="text" placeholder="What was this for?" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-sm" />
+        </div>
+
+        <!-- Wallet Picker -->
+        <div id="walletSection">
+          <div class="flex items-center justify-between">
+            <span id="walletPickerLabel" class="text-xs text-slate-400 font-semibold">Wallet / Account</span>
+            <button type="button" onclick="closeAddModal(); switchTab('wallets')" class="text-[11px] text-cyan-400 hover:underline font-semibold">+ Wallets</button>
+          </div>
+          <div id="walletGrid" role="group" aria-labelledby="walletPickerLabel" class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5"></div>
+        </div>
+
+        <div id="debtDirectionSection" class="hidden space-y-3">
+          <div>
+            <span class="text-xs text-slate-400 font-semibold block">Direction</span>
+            <div role="group" aria-label="Debt direction" class="grid grid-cols-2 gap-2 mt-1.5">
+              <button type="button" id="dirCreditBtn" aria-pressed="false" onclick="setDebtDirection('credit')" class="py-2.5 rounded-xl text-xs font-bold border transition">
+                Credit (Owed to Me)
+              </button>
+              <button type="button" id="dirDebitBtn" aria-pressed="true" onclick="setDebtDirection('debit')" class="py-2.5 rounded-xl text-xs font-bold border transition">
+                Debit (I Owe)
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="inputDebtNote" class="text-xs text-slate-400 font-semibold">Note (Optional)</label>
+            <input id="inputDebtNote" type="text" placeholder="Extra details..." class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs" />
+          </div>
+        </div>
+
+        <div id="categorySection">
+          <div class="flex items-center justify-between">
+            <span id="categoryPickerLabel" class="text-xs text-slate-400 font-semibold">Category</span>
+            <button type="button" onclick="closeAddModal(); switchTab('categories')" class="text-[11px] text-emerald-400 hover:underline font-semibold">+ Manage</button>
+          </div>
+          <div id="categoryGrid" role="group" aria-labelledby="categoryPickerLabel" class="grid grid-cols-3 gap-2 mt-1.5 max-h-40 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div>
+          <label id="dateLabel" for="inputDate" class="text-xs text-slate-400 font-semibold">Date</label>
+          <input id="inputDate" type="date" aria-labelledby="dateLabel" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-sm" />
+        </div>
+
+        <button id="submitBtn" type="submit" class="w-full py-3.5 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+          Save Entry
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: DAILY SPENDING LIMIT CONFIG ==================== -->
+  <div id="dailyLimitModal" role="dialog" aria-modal="true" aria-labelledby="dailyLimitModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="dailyLimitModalTitle" class="font-bold text-lg">Daily Spending Limit</h3>
+        <button type="button" aria-label="Close modal" onclick="closeDailyLimitModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+
+      <form id="dailyLimitForm" class="space-y-4">
+        <div role="group" aria-label="Daily limit mode" class="grid grid-cols-2 gap-2 bg-slate-900/90 p-1 rounded-2xl border border-slate-800">
+          <button type="button" id="limitModeManual" aria-pressed="true" onclick="setLimitModeUI('manual')" class="py-2.5 rounded-xl text-xs font-bold transition">Manual Limit</button>
+          <button type="button" id="limitModeAuto" aria-pressed="false" onclick="setLimitModeUI('auto')" class="py-2.5 rounded-xl text-xs font-bold transition">Auto Smart Budget</button>
+        </div>
+
+        <div id="manualLimitFields" class="space-y-3">
+          <div>
+            <label for="inputDailyLimit" class="text-xs text-slate-400 font-semibold">Daily Limit Amount (<span class="currency-code">EGP</span>)</label>
+            <input id="inputDailyLimit" type="number" step="1" min="0" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-base font-bold" />
+          </div>
+          <label for="inputDailyRollover" class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+            <input id="inputDailyRollover" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
+            <div>
+              <p class="text-xs font-bold text-slate-200">Rollover Yesterday's Surplus</p>
+              <p class="text-[11px] text-slate-400">Any unspent amount from yesterday gets added to today's limit.</p>
+            </div>
+          </label>
+        </div>
+
+        <div id="autoLimitFields" class="hidden space-y-3">
+          <div>
+            <label for="inputMonthlyBudget" class="text-xs text-slate-400 font-semibold">Total Monthly Budget (<span class="currency-code">EGP</span>)</label>
+            <input id="inputMonthlyBudget" type="number" step="10" min="0" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-base font-bold" />
+          </div>
+          <p class="text-xs text-cyan-300/90 bg-cyan-500/10 border border-cyan-500/20 rounded-xl p-3">
+            Automatically divides your remaining monthly budget by the days left in the month every single morning.
+          </p>
+        </div>
+
+        <button id="dailyLimitSaveBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 transition">
+          Save Limit Settings
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ADD / EDIT WALLET ==================== -->
+  <div id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="walletModalTitle" class="font-bold text-lg">Add Wallet</h3>
+        <button type="button" aria-label="Close modal" onclick="closeWalletModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="walletForm" class="space-y-3.5">
+        <div>
+          <label for="walletNameInput" class="text-xs text-slate-400 font-semibold">Wallet Name</label>
+          <input id="walletNameInput" type="text" required placeholder="e.g. Cash, CIB Bank, Vodafone Cash" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-12 gap-3">
+          <div class="col-span-6">
+            <label for="walletInitialInput" class="text-xs text-slate-400 font-semibold">Starting Balance (<span class="currency-code">EGP</span>)</label>
+            <input id="walletInitialInput" type="number" step="0.01" value="0" placeholder="0 (negative allowed)" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+          <div class="col-span-3">
+            <label for="walletIconInput" class="text-xs text-slate-400 font-semibold">Icon</label>
+            <input id="walletIconInput" type="text" value="💳" maxlength="4" class="w-full mt-1 text-center bg-slate-900/90 border border-slate-700/80 rounded-xl px-2 py-2 text-base" />
+          </div>
+          <div class="col-span-3">
+            <label for="walletColorInput" class="text-xs text-slate-400 font-semibold">Color</label>
+            <input id="walletColorInput" type="color" value="#3B82F6" class="w-full mt-1 h-10 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 cursor-pointer" />
+          </div>
+        </div>
+        <label for="walletDefaultInput" class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+          <input id="walletDefaultInput" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+          <span class="text-xs font-semibold text-slate-200">Set as default wallet for new entries</span>
+        </label>
+        <button id="walletSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 transition">
+          Save Wallet
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: TRANSFER BETWEEN WALLETS ==================== -->
+  <div id="transferModal" role="dialog" aria-modal="true" aria-labelledby="transferModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="transferModalTitle" class="font-bold text-lg">Transfer Between Wallets</h3>
+        <button type="button" aria-label="Close modal" onclick="closeTransferModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="transferForm" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="transferFromSelect" class="text-xs text-slate-400 font-semibold">From Wallet</label>
+            <select id="transferFromSelect" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-semibold"></select>
+          </div>
+          <div>
+            <label for="transferToSelect" class="text-xs text-slate-400 font-semibold">To Wallet</label>
+            <select id="transferToSelect" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-semibold"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-12 gap-3">
+          <div class="col-span-7">
+            <label for="transferAmountInput" class="text-xs text-slate-400 font-semibold">Amount (<span class="currency-code">EGP</span>)</label>
+            <input id="transferAmountInput" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full mt-1 text-xl font-extrabold bg-slate-900/90 border border-slate-700/80 focus:border-cyan-400 rounded-xl px-3.5 py-2.5" />
+          </div>
+          <div class="col-span-5">
+            <label for="transferFeeInput" class="text-xs text-slate-400 font-semibold">Fee (Optional)</label>
+            <input id="transferFeeInput" type="number" step="0.01" min="0" value="0" class="w-full mt-1 text-base font-bold bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-3" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="transferNoteInput" class="text-xs text-slate-400 font-semibold">Note (Optional)</label>
+            <input id="transferNoteInput" type="text" placeholder="e.g. ATM withdrawal" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs" />
+          </div>
+          <div>
+            <label for="transferDateInput" class="text-xs text-slate-400 font-semibold">Date</label>
+            <input id="transferDateInput" type="date" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs" />
+          </div>
+        </div>
+        <button id="transferSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 transition">
+          Confirm Transfer
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5A: QUICK-USE TEMPLATE ==================== -->
+  <div id="quickUseModal" role="dialog" aria-modal="true" aria-labelledby="quickUseHeader" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-5 animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="quickUseIcon" aria-hidden="true" class="text-2xl">⚡</span>
+          <h3 id="quickUseHeader" class="font-bold text-base truncate">Quick Log</h3>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="quickUseEditTplBtn" type="button" aria-label="Edit shortcut template" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-cyan-400" title="Edit Template Permanently">
+            <i data-lucide="settings-2" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+          <button type="button" aria-label="Close modal" onclick="closeQuickUseModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <form id="quickUseForm" class="space-y-3">
+        <div>
+          <label for="quickUseAmountInput" class="text-xs text-slate-400 font-semibold">Amount (<span class="currency-code">EGP</span>)</label>
+          <input id="quickUseAmountInput" type="number" step="0.01" min="0.01" required class="w-full mt-1 text-2xl font-extrabold bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-2xl px-4 py-2.5" />
+        </div>
+        <div>
+          <label for="quickUseTitleInput" class="text-xs text-slate-400 font-semibold">Title</label>
+          <input id="quickUseTitleInput" type="text" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-3.5 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="quickUseWalletSelect" class="text-xs text-slate-400 font-semibold">Wallet</label>
+            <select id="quickUseWalletSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-2 text-xs font-semibold"></select>
+          </div>
+          <div>
+            <label for="quickUseDateInput" class="text-xs text-slate-400 font-semibold">Date</label>
+            <input id="quickUseDateInput" type="date" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-2 text-xs" />
+          </div>
+        </div>
+        <button id="quickUseSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 transition">
+          ⚡ Log Now
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5B: ADD / EDIT QUICK TEMPLATE ==================== -->
+  <div id="templateModal" role="dialog" aria-modal="true" aria-labelledby="templateModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="templateModalTitle" class="font-bold text-lg">New Quick Shortcut</h3>
+        <button type="button" aria-label="Close modal" onclick="closeTemplateModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="templateForm" class="space-y-3.5">
+        <div role="group" aria-label="Shortcut type" class="grid grid-cols-2 gap-2 bg-slate-900/90 p-1 rounded-2xl border border-slate-800">
+          <button type="button" id="tplTypeExpenseBtn" aria-pressed="true" onclick="setTemplateType('expense')" class="py-2 rounded-xl text-xs font-bold transition">Expense</button>
+          <button type="button" id="tplTypeIncomeBtn" aria-pressed="false" onclick="setTemplateType('income')" class="py-2 rounded-xl text-xs font-bold transition">Income</button>
+        </div>
+        <div class="grid grid-cols-12 gap-2.5">
+          <div class="col-span-9">
+            <label for="tplTitleInput" class="text-xs text-slate-400 font-semibold">Shortcut Name</label>
+            <input id="tplTitleInput" type="text" required placeholder="e.g. Morning Coffee, Salary" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div class="col-span-3">
+            <label for="tplIconInput" class="text-xs text-slate-400 font-semibold">Icon</label>
+            <input id="tplIconInput" type="text" value="⚡" maxlength="4" class="w-full mt-1 text-center bg-slate-900/90 border border-slate-700/80 rounded-xl px-2 py-2 text-base" />
+          </div>
+        </div>
+        <div>
+          <label for="tplAmountInput" class="text-xs text-slate-400 font-semibold">Default Price (<span class="currency-code">EGP</span>)</label>
+          <input id="tplAmountInput" type="number" step="0.01" min="0.01" required placeholder="50" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-base font-bold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tplCategorySelect" class="text-xs text-slate-400 font-semibold">Category</label>
+            <select id="tplCategorySelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs"></select>
+          </div>
+          <div>
+            <label for="tplWalletSelect" class="text-xs text-slate-400 font-semibold">Default Wallet</label>
+            <select id="tplWalletSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs"></select>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button id="tplDeleteBtn" type="button" class="hidden px-4 py-3 rounded-2xl font-bold text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition">
+            Delete
+          </button>
+          <button id="tplSubmitBtn" type="submit" class="flex-1 py-3 rounded-2xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            Save Shortcut
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: ADD / EDIT RECURRING BILL ==================== -->
+  <div id="recurringModal" role="dialog" aria-modal="true" aria-labelledby="recurringModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto no-scrollbar animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="recurringModalTitle" class="font-bold text-lg">New Recurring Bill</h3>
+        <button type="button" aria-label="Close modal" onclick="closeRecurringModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="recurringForm" class="space-y-3.5">
+        <div class="grid grid-cols-12 gap-2.5">
+          <div class="col-span-7">
+            <label for="recTitleInput" class="text-xs text-slate-400 font-semibold">Bill / Subscription Name</label>
+            <input id="recTitleInput" type="text" required placeholder="e.g. Internet, Gym, Rent" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div class="col-span-3">
+            <label for="recIconInput" class="text-xs text-slate-400 font-semibold">Icon</label>
+            <input id="recIconInput" type="text" value="📅" maxlength="4" class="w-full mt-1 text-center bg-slate-900/90 border border-slate-700/80 rounded-xl px-2 py-2 text-base" />
+          </div>
+          <div class="col-span-2">
+            <label for="recColorInput" class="text-xs text-slate-400 font-semibold">Color</label>
+            <input id="recColorInput" type="color" value="#6366F1" class="w-full mt-1 h-10 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 cursor-pointer" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="recAmountInput" class="text-xs text-slate-400 font-semibold">Amount (<span class="currency-code">EGP</span>)</label>
+            <input id="recAmountInput" type="number" step="0.01" min="0.01" required placeholder="350" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-base font-bold" />
+          </div>
+          <div>
+            <label for="recFreqSelect" class="text-xs text-slate-400 font-semibold">Frequency</label>
+            <select id="recFreqSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-semibold">
+              <option value="monthly">Monthly</option>
+              <option value="weekly">Weekly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div id="recDueDayWrapper">
+            <label id="recDueDayLabel" for="recDueDayInput" class="text-xs text-slate-400 font-semibold">Due Day (1–31)</label>
+            <input id="recDueDayInput" type="number" min="1" max="31" value="1" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+          <div id="recDueWeekdayWrapper" class="hidden">
+            <label for="recDueWeekdaySelect" class="text-xs text-slate-400 font-semibold">Weekday</label>
+            <select id="recDueWeekdaySelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-semibold">
+              <option value="0">Monday</option>
+              <option value="1">Tuesday</option>
+              <option value="2">Wednesday</option>
+              <option value="3">Thursday</option>
+              <option value="4">Friday</option>
+              <option value="5">Saturday</option>
+              <option value="6">Sunday</option>
+            </select>
+          </div>
+          <div id="recDueMonthWrapper" class="hidden">
+            <label for="recDueMonthSelect" class="text-xs text-slate-400 font-semibold">Due Month</label>
+            <select id="recDueMonthSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs">
+              <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+              <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+              <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+              <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="recCategorySelect" class="text-xs text-slate-400 font-semibold">Category</label>
+            <select id="recCategorySelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs"></select>
+          </div>
+          <div>
+            <label for="recWalletSelect" class="text-xs text-slate-400 font-semibold">Pay From Wallet</label>
+            <select id="recWalletSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs"></select>
+          </div>
+        </div>
+        <button id="recSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-indigo-500 to-cyan-500 text-slate-950 transition">
+          Save Recurring Bill
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 7: PAY RECURRING BILL ==================== -->
+  <div id="payBillModal" role="dialog" aria-modal="true" aria-labelledby="payBillTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <p class="text-[11px] text-slate-400 uppercase font-semibold">Confirm Bill Payment</p>
+          <h3 id="payBillTitle" class="font-bold text-lg">Bill</h3>
+        </div>
+        <button type="button" aria-label="Close modal" onclick="closePayBillModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="payBillForm" class="space-y-3.5">
+        <div>
+          <label for="payBillAmountInput" class="text-xs text-slate-400 font-semibold">Amount to Pay (<span class="currency-code">EGP</span>)</label>
+          <input id="payBillAmountInput" type="number" step="0.01" min="0.01" required class="w-full mt-1 text-2xl font-extrabold bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-2xl px-4 py-2.5" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="payBillWalletSelect" class="text-xs text-slate-400 font-semibold">Wallet</label>
+            <select id="payBillWalletSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-semibold"></select>
+          </div>
+          <div>
+            <label for="payBillDateInput" class="text-xs text-slate-400 font-semibold">Payment Date</label>
+            <input id="payBillDateInput" type="date" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs" />
+          </div>
+        </div>
+        <button id="payBillSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Pay &amp; Log Expense
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 8: SET CATEGORY MONTHLY BUDGET ==================== -->
+  <div id="budgetModal" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="budgetModalTitle" class="font-bold text-lg">Category Monthly Budget</h3>
+        <button type="button" aria-label="Close modal" onclick="closeBudgetModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="budgetForm" class="space-y-4">
+        <div id="budgetCategorySelectWrapper">
+          <label for="budgetCategorySelect" class="text-xs text-slate-400 font-semibold">Expense Category</label>
+          <select id="budgetCategorySelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm font-semibold"></select>
+        </div>
+        <div>
+          <label for="budgetAmountInput" class="text-xs text-slate-400 font-semibold">Monthly Cap (<span class="currency-code">EGP</span> — 0 to disable)</label>
+          <input id="budgetAmountInput" type="number" step="10" min="0" required placeholder="2000" class="w-full mt-1 text-2xl font-extrabold bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-2xl px-4 py-3" />
+        </div>
+        <button id="budgetSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Save Budget Cap
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 9: RECORD PARTIAL DEBT PAYMENT ==================== -->
+  <div id="debtPayModal" role="dialog" aria-modal="true" aria-labelledby="debtPayTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <p class="text-[11px] text-slate-400 uppercase font-semibold">Record Payment</p>
+          <h3 id="debtPayTitle" class="font-bold text-lg">Debt</h3>
+          <p id="debtPaySummary" class="text-xs text-cyan-300 mt-0.5">Remaining: 0 EGP</p>
+        </div>
+        <button type="button" aria-label="Close modal" onclick="closeDebtPayModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="debtPayForm" class="space-y-3.5">
+        <div>
+          <label for="debtPayAmountInput" class="text-xs text-slate-400 font-semibold">Payment Amount (<span class="currency-code">EGP</span>)</label>
+          <input id="debtPayAmountInput" type="number" step="0.01" min="0.01" required class="w-full mt-1 text-2xl font-extrabold bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-2xl px-4 py-2.5" />
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            <button type="button" onclick="setDebtPayFraction(0.25)" class="py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">25%</button>
+            <button type="button" onclick="setDebtPayFraction(0.5)" class="py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">50%</button>
+            <button type="button" onclick="setDebtPayFraction(1)" class="py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30">Full</button>
+          </div>
+        </div>
+
+        <label for="debtPayLinkBalance" class="flex items-start gap-3 p-3 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+          <input id="debtPayLinkBalance" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
+          <div>
+            <p class="text-xs font-bold text-slate-200">Update wallet balance automatically</p>
+            <p id="debtPayLinkDesc" class="text-[11px] text-slate-400">Logs a matching income/expense transaction in your selected wallet.</p>
+          </div>
+        </label>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div id="debtPayWalletWrapper">
+            <label for="debtPayWalletSelect" class="text-xs text-slate-400 font-semibold">Wallet</label>
+            <select id="debtPayWalletSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs font-semibold"></select>
+          </div>
+          <div>
+            <label for="debtPayDateInput" class="text-xs text-slate-400 font-semibold">Date</label>
+            <input id="debtPayDateInput" type="date" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs" />
+          </div>
+        </div>
+
+        <div>
+          <label for="debtPayNoteInput" class="text-xs text-slate-400 font-semibold">Note (Optional)</label>
+          <input id="debtPayNoteInput" type="text" placeholder="e.g. InstaPay transfer, 1st installment" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs" />
+        </div>
+
+        <button id="debtPaySubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Confirm Payment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 10: ADD / EDIT SAVINGS GOAL ==================== -->
+  <div id="goalModal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="goalModalTitle" class="font-bold text-lg">New Savings Goal</h3>
+        <button type="button" aria-label="Close modal" onclick="closeGoalModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+      <form id="goalForm" class="space-y-3.5">
+        <div>
+          <label for="goalNameInput" class="text-xs text-slate-400 font-semibold">Goal Name</label>
+          <input id="goalNameInput" type="text" required placeholder="e.g. New Laptop, Emergency Fund, Travel" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goalTargetInput" class="text-xs text-slate-400 font-semibold">Target (<span class="currency-code">EGP</span>)</label>
+            <input id="goalTargetInput" type="number" step="1" min="1" required placeholder="15000" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+          <div id="goalCurrentWrapper">
+            <label for="goalCurrentInput" class="text-xs text-slate-400 font-semibold">Already Saved</label>
+            <input id="goalCurrentInput" type="number" step="1" min="0" value="0" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-12 gap-3">
+          <div class="col-span-6">
+            <label for="goalDeadlineInput" class="text-xs text-slate-400 font-semibold">Target Date (Optional)</label>
+            <input id="goalDeadlineInput" type="date" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2.5 text-xs" />
+          </div>
+          <div class="col-span-3">
+            <label for="goalIconInput" class="text-xs text-slate-400 font-semibold">Icon</label>
+            <input id="goalIconInput" type="text" value="🎯" maxlength="4" class="w-full mt-1 text-center bg-slate-900/90 border border-slate-700/80 rounded-xl px-2 py-2 text-base" />
+          </div>
+          <div class="col-span-3">
+            <label for="goalColorInput" class="text-xs text-slate-400 font-semibold">Color</label>
+            <input id="goalColorInput" type="color" value="#10B981" class="w-full mt-1 h-10 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 cursor-pointer" />
+          </div>
+        </div>
+        <button id="goalSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 transition">
+          Create Goal
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 11: GOAL CONTRIBUTE (DEPOSIT / WITHDRAW) ==================== -->
+  <div id="contributeModal" role="dialog" aria-modal="true" aria-labelledby="contributeGoalName" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <p class="text-[11px] text-slate-400 uppercase font-semibold">Update Savings</p>
+          <h3 id="contributeGoalName" class="font-bold text-lg">Goal</h3>
+          <p id="contributeGoalBalance" class="text-xs text-emerald-300 mt-0.5">Saved: 0 EGP</p>
+        </div>
+        <button type="button" aria-label="Close modal" onclick="closeContributeModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+
+      <div role="group" aria-label="Contribution action" class="grid grid-cols-2 gap-2 bg-slate-900/90 p-1 rounded-2xl border border-slate-800 mb-4">
+        <button type="button" id="contributeTypeDeposit" aria-pressed="true" onclick="setContributeType('deposit')" class="py-2 rounded-xl text-xs font-bold transition">+ Deposit</button>
+        <button type="button" id="contributeTypeWithdraw" aria-pressed="false" onclick="setContributeType('withdraw')" class="py-2 rounded-xl text-xs font-bold transition">- Withdraw</button>
+      </div>
+
+      <form id="contributeForm" class="space-y-3.5">
+        <div>
+          <label for="contributeAmountInput" class="text-xs text-slate-400 font-semibold">Amount (<span class="currency-code">EGP</span>)</label>
+          <input id="contributeAmountInput" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full mt-1 text-2xl font-extrabold bg-slate-900/90 border border-slate-700/80 focus:border-emerald-400 rounded-2xl px-4 py-3" />
+          <div class="flex gap-2 mt-2">
+            <button type="button" onclick="quickAddContribute(100)" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">+100</button>
+            <button type="button" onclick="quickAddContribute(250)" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">+250</button>
+            <button type="button" onclick="quickAddContribute(500)" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">+500</button>
+            <button type="button" onclick="quickAddContribute(1000)" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">+1000</button>
+          </div>
+        </div>
+        <div>
+          <label for="contributeNoteInput" class="text-xs text-slate-400 font-semibold">Note (Optional)</label>
+          <input id="contributeNoteInput" type="text" placeholder="e.g. Monthly salary saving" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm" />
+        </div>
+        <div id="contributeRecordWrapper" class="space-y-2.5">
+          <label for="contributeRecordExpense" class="flex items-start gap-3 p-3 rounded-2xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+            <input id="contributeRecordExpense" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded" />
+            <div>
+              <p id="contributeLinkTitle" class="text-xs font-bold text-slate-200">Deduct from wallet balance</p>
+              <p id="contributeLinkDesc" class="text-[11px] text-slate-400">Also logs an expense entry under "Savings" category.</p>
+            </div>
+          </label>
+          <div id="contributeWalletWrapper" class="hidden">
+            <label id="contributeWalletLabel" for="contributeWalletSelect" class="text-xs text-slate-400 font-semibold">Deduct From Wallet</label>
+            <select id="contributeWalletSelect" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold"></select>
+          </div>
+        </div>
+        <button id="contributeSubmitBtn" type="submit" class="w-full py-3 rounded-2xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Confirm Deposit
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 12: CATEGORY DEEP-DIVE DRAWER ==================== -->
+  <div id="deepDiveModal" role="dialog" aria-modal="true" aria-labelledby="ddName" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/85 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl p-6 max-h-[92vh] overflow-y-auto no-scrollbar animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div id="ddIcon" aria-hidden="true" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl bg-slate-800">📌</div>
+          <div>
+            <h3 id="ddName" class="font-extrabold text-lg leading-tight">Category</h3>
+            <p id="ddMonthLabel" class="text-xs text-slate-400">Month</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Close deep dive" onclick="closeDeepDiveModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <p class="text-xs text-slate-400">Spent in Selected Month</p>
+          <p id="ddTotal" class="text-3xl font-extrabold">0 EGP</p>
+        </div>
+        <span id="ddTrendBadge" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">0% vs last month</span>
+      </div>
+
+      <div id="ddBudgetCard" class="hidden mb-3 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-semibold text-slate-300">Monthly Budget</span>
+          <span id="ddBudgetText" class="font-bold text-emerald-400">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="ddBudgetBar" class="h-full rounded-full bg-emerald-400" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200 flex items-start gap-2.5 mb-4">
+        <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" aria-hidden="true"></i>
+        <p id="ddInsightText">Loading insights...</p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+        <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Share of Total</p>
+          <p id="ddShare" class="text-base font-bold text-emerald-400 mt-0.5">0%</p>
+        </div>
+        <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Transactions</p>
+          <p id="ddCount" class="text-base font-bold mt-0.5">0</p>
+        </div>
+        <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Avg / Entry</p>
+          <p id="ddAvg" class="text-base font-bold mt-0.5">0</p>
+        </div>
+        <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Largest Entry</p>
+          <p id="ddMax" class="text-base font-bold text-amber-400 mt-0.5 truncate">-</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/60 rounded-2xl p-4 border border-slate-800/80 mb-4">
+        <p class="text-xs font-bold text-slate-300 mb-2">6-Month Spending Trend</p>
+        <div class="h-44">
+          <canvas id="ddChartCanvas" aria-label="Category six month spending trend"></canvas>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-300 mb-2.5">Transactions in this Category</p>
+        <div id="ddTransactionsList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 13: OVERDRAFT CONFIRMATION ==================== -->
+  <div id="overdraftModal" role="alertdialog" aria-modal="true" aria-labelledby="overdraftModalTitle" aria-describedby="overdraftModalDesc" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="glass-strong w-full max-w-sm rounded-3xl p-6 border border-amber-500/40 shadow-2xl animate-in space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h3 id="overdraftModalTitle" class="font-extrabold text-base text-amber-200">Insufficient Wallet Balance</h3>
+          <p id="overdraftModalDesc" class="text-xs text-slate-300 mt-1">This operation exceeds your wallet balance and will put it into negative.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/85 rounded-2xl p-3.5 border border-slate-800 space-y-1.5 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Wallet</span>
+          <strong id="odWalletName" class="text-slate-100">-</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Available Balance</span>
+          <strong id="odCurrentBal" class="text-emerald-400">0</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Required Amount</span>
+          <strong id="odRequiredAmt" class="text-amber-300">0</strong>
+        </div>
+        <div class="flex justify-between pt-1.5 border-t border-slate-800">
+          <span class="text-slate-400">Balance After</span>
+          <strong id="odProjectedBal" class="text-rose-400">0</strong>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="overdraftCancelBtn" type="button" class="py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          Cancel
+        </button>
+        <button id="overdraftConfirmBtn" type="button" class="py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          Proceed Anyway
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER (Bottom-Center, Never Covers Header Controls) -->
+  <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-sm flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <script defer src="/static/app.js?v=6.0"></script>
+</body>
+</html>
