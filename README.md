@@ -2,7 +2,7 @@
 
 <br/>
 
-<img src="./static/icon.svg" width="92" height="92" alt="Smart Finance Logo" />
+<img src="./static/icon.svg" width="88" height="88" alt="Smart Finance Logo" />
 
 # Smart Finance
 
@@ -25,15 +25,23 @@
 
 <!-- Quick Jump Navigation -->
 <p>
-  <a href="#-at-a-glance">At a Glance</a> &nbsp;•&nbsp;
-  <a href="#-feature-matrix">Features</a> &nbsp;•&nbsp;
-  <a href="#-system-architecture">Architecture</a> &nbsp;•&nbsp;
-  <a href="#-security--privacy-by-design">Security</a> &nbsp;•&nbsp;
-  <a href="#-quick-start">Quick Start</a> &nbsp;•&nbsp;
-  <a href="#-production-deployment">Deployment</a>
+  <a href="#visual-tour">Visual Tour</a> &nbsp;•&nbsp;
+  <a href="#at-a-glance">At a Glance</a> &nbsp;•&nbsp;
+  <a href="#feature-matrix">Features</a> &nbsp;•&nbsp;
+  <a href="#system-architecture">Architecture</a> &nbsp;•&nbsp;
+  <a href="#security-privacy">Security</a> &nbsp;•&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;•&nbsp;
+  <a href="#deployment">Deployment</a>
 </p>
 
-<!-- Live Demo Callout (Replace # with your Render URL once deployed) -->
+<br/>
+
+<!-- Hero UI Spotlight -->
+<img src="./screenshots/dashboard.png" alt="Smart Finance Overview Dashboard" width="100%" />
+<sub><strong>Command Center Overview</strong> — Live multi-wallet net balance, interactive Daily Limit ring with 7-day streak tracker, and 1-tap Quick-Add shortcuts.</sub>
+
+<br/><br/>
+
 > **Default Unlock PIN:** `1234` &nbsp;|&nbsp; Configurable via the `APP_PIN` environment variable.
 
 </div>
@@ -42,6 +50,7 @@
 
 ---
 
+<a id="at-a-glance"></a>
 ### `// At a Glance`
 
 <table>
@@ -69,6 +78,40 @@
 
 ---
 
+<a id="visual-tour"></a>
+### `// Visual Tour`
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <img src="./screenshots/analytics.png" alt="Interactive Analytics and Category Budgets" width="100%" />
+      <br/><br/>
+      <strong>Interactive Analytics &amp; Category Budgets</strong><br/>
+      <sub>Chart.js Doughnut with hover center-text plugin, 6-month cashflow trends, and per-category pace projections.</sub>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <img src="./screenshots/reports.png" alt="Daily and Monthly Financial Reports" width="100%" />
+      <br/><br/>
+      <strong>Executive Reports &amp; Multi-Format Exports</strong><br/>
+      <sub>Automated daily &amp; monthly insights with lazy-loaded 2x PNG, dark PDF, Web Share API, and UTF-8 BOM CSV.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <br/>
+      <img src="./screenshots/wallets.png" alt="Multi-Wallet Accounting and Transfers Hub" width="88%" />
+      <br/><br/>
+      <strong>Multi-Wallet Accounting &amp; Transfers Hub</strong><br/>
+      <sub>Independent Cash, Bank, and E-Wallet ledgers with fee-aware transfers, instant rollback, and HTTP <code>409</code> overdraft protection.</sub>
+    </td>
+  </tr>
+</table>
+
+<br/>
+
+---
+
+<a id="feature-matrix"></a>
 ### `// Feature Matrix`
 
 <table>
@@ -120,6 +163,7 @@
 
 ---
 
+<a id="system-architecture"></a>
 ### `// System Architecture`
 
 ```mermaid
@@ -153,6 +197,7 @@ flowchart LR
 
 ---
 
+<a id="security-privacy"></a>
 ### `// Security & Privacy by Design`
 
 | Security Layer | Implementation Detail |
@@ -183,6 +228,11 @@ personal-finance-tracker/
 │   ├── sw.js               # PWA Service Worker (shell cache + strict zero-API-cache policy)
 │   ├── manifest.json       # Web App Manifest for desktop & mobile standalone installation
 │   └── icon.svg            # Adaptive vector app icon
+├── screenshots/
+│   ├── dashboard.png       # Overview & Daily Limit dashboard
+│   ├── analytics.png       # Interactive Chart.js analytics & category budgets
+│   ├── reports.png         # Daily & monthly executive report preview
+│   └── wallets.png         # Multi-wallet accounting & transfers view
 ├── requirements.txt        # Flask, Werkzeug & Gunicorn
 ├── .env.example            # Environment variable template
 ├── .gitignore              # Excludes local .db files, reports, caches & .env
@@ -195,10 +245,10 @@ personal-finance-tracker/
 <details>
 <summary><strong>SQLite Schema (11 Normalized Tables + 8 Indexes)</strong></summary>
 
-* **Core Ledger:** `wallets`, `wallet_transfers`, `categories`, `transactions`
-* **Planning & Automation:** `recurring_bills`, `quick_templates`
-* **Debts & Goals:** `debts`, `debt_payments`, `savings_goals`, `goal_contributions`
-* **Configuration & Auth:** `settings` *(key-value store for profile, currency, daily cap rules, and salted PIN state)*
+- **Core Ledger:** `wallets`, `wallet_transfers`, `categories`, `transactions`
+- **Planning & Automation:** `recurring_bills`, `quick_templates`
+- **Debts & Goals:** `debts`, `debt_payments`, `savings_goals`, `goal_contributions`
+- **Configuration & Auth:** `settings` *(key-value store for profile, currency, daily cap rules, and salted PIN state)*
 
 </details>
 
@@ -220,6 +270,7 @@ personal-finance-tracker/
 
 ---
 
+<a id="quick-start"></a>
 ### `// Quick Start`
 
 **1. Clone the repository & create a virtual environment**
@@ -230,8 +281,8 @@ python -m venv .venv
 ```
 
 Activate the environment:
-* **Windows (PowerShell):** `.\.venv\Scripts\Activate.ps1`
-* **macOS / Linux:** `source .venv/bin/activate`
+- **Windows (PowerShell):** `.\.venv\Scripts\Activate.ps1`
+- **macOS / Linux:** `source .venv/bin/activate`
 
 **2. Install dependencies & configure environment**
 ```bash
@@ -250,12 +301,13 @@ Open **`http://127.0.0.1:5000`** in your browser and unlock with the default PIN
 
 ---
 
+<a id="deployment"></a>
 ### `// Production Deployment`
 
-Ready out of the box for **Render**, **PythonAnywhere**, or any WSGI-compatible Linux host:
+Ready out of the box for **PythonAnywhere**, **Render**, or any WSGI-compatible Linux host:
 
 ```bash
-gunicorn app:app --bind 0.0.0.0:$PORT
+gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
 ```
 
 | Environment Variable | Required | Default | Description |
@@ -263,7 +315,7 @@ gunicorn app:app --bind 0.0.0.0:$PORT
 | `SECRET_KEY` | Yes (Prod) | Dev fallback | Cryptographic key used to sign Flask session cookies |
 | `APP_PIN` | Recommended | `1234` | Initial 4–8 digit unlock PIN seeded on first boot |
 | `FLASK_DEBUG` | No | `0` | Set to `1` only during local development |
-| `PORT` | Auto (Render) | `5000` | Server bind port |
+| `PORT` | Auto | `5000` | Server bind port |
 
 <br/>
 
